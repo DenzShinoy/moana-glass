@@ -131,7 +131,7 @@ fun MapPickerScreen(
         val osmBase = File(context.cacheDir, "osmdroid").apply { mkdirs() }
         val osmTiles = File(osmBase, "tiles").apply { mkdirs() }
         Configuration.getInstance().apply {
-            userAgentValue = "MoanaGlass/1.0"
+            userAgentValue = "Tangaroa/1.0"
             osmdroidBasePath = osmBase
             osmdroidTileCache = osmTiles
             tileFileSystemCacheMaxBytes = 40L * 1024L * 1024L

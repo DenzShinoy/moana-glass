@@ -9,7 +9,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.moanaglass.app"
+        applicationId = "com.tangaroa.app"
         minSdk = 31
         targetSdk = 35
         versionCode = 1

@@ -35,7 +35,7 @@ object MarineDataRepository {
                     requestMethod = "GET"
                     connectTimeout = timeoutMs
                     readTimeout = timeoutMs
-                    setRequestProperty("User-Agent", "MoanaGlass/1.0 (NZ Open-Source Fishing App)")
+                    setRequestProperty("User-Agent", "Tangaroa/1.0 (NZ Open-Source Fishing App)")
                     headers.forEach { (k, v) -> setRequestProperty(k, v) }
                 }
                 val code = conn.responseCode
