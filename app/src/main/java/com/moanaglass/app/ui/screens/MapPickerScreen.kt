@@ -87,44 +87,32 @@ import org.osmdroid.views.overlay.Marker
 import java.io.File
 import java.util.Locale
 
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import androidx.compose.runtime.rememberUpdatedState
-import org.osmdroid.tileprovider.MapTileProviderBasic
-import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
-import org.osmdroid.util.MapTileIndex
-import org.osmdroid.views.overlay.TilesOverlay
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 
-private fun createEsriDarkBaseTileSource(): OnlineTileSourceBase = object : OnlineTileSourceBase(
-    "EsriDarkGrayBase",
-    2,
-    15,
-    256,
-    ".jpg",
-    arrayOf("https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/"),
-    "© Esri, HERE, Garmin, OpenStreetMap contributors"
-) {
-    override fun getTileURLString(pMapTileIndex: Long): String {
-        val z = MapTileIndex.getZoom(pMapTileIndex)
-        val y = MapTileIndex.getY(pMapTileIndex)
-        val x = MapTileIndex.getX(pMapTileIndex)
-        return "$baseUrl$z/$y/$x"
-    }
-}
-
-private fun createEsriDarkReferenceTileSource(): OnlineTileSourceBase = object : OnlineTileSourceBase(
-    "EsriDarkGrayRef",
-    2,
-    15,
-    256,
-    ".png",
-    arrayOf("https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/"),
-    "© Esri"
-) {
-    override fun getTileURLString(pMapTileIndex: Long): String {
-        val z = MapTileIndex.getZoom(pMapTileIndex)
-        val y = MapTileIndex.getY(pMapTileIndex)
-        val x = MapTileIndex.getX(pMapTileIndex)
-        return "$baseUrl$z/$y/$x"
-    }
+private fun createLiquidGlassDarkMapFilter(): ColorMatrixColorFilter {
+    // Invert luminance to dark AMOLED obsidian/navy while preserving crisp white labels & ocean contrast
+    val invert = ColorMatrix(
+        floatArrayOf(
+            -0.88f, 0f, 0f, 0f, 232f,
+            0f, -0.86f, 0f, 0f, 236f,
+            0f, 0f, -0.78f, 0f, 245f,
+            0f, 0f, 0f, 1f, 0f,
+        )
+    )
+    // Cool ocean tint + slight saturation dampening for a sleek Liquid Glass canvas
+    val coolTint = ColorMatrix(
+        floatArrayOf(
+            0.84f, 0f, 0f, 0f, 0f,
+            0f, 0.92f, 0f, 0f, 4f,
+            0f, 0f, 1.08f, 0f, 12f,
+            0f, 0f, 0f, 1f, 0f,
+        )
+    )
+    invert.postConcat(coolTint)
+    return ColorMatrixColorFilter(invert)
 }
 
 @Composable
@@ -147,41 +135,33 @@ fun MapPickerScreen(
 
     // Configure OSMDroid strictly inside app-private cacheDir (ZERO external storage!)
     val mapView = remember {
-        val osmBase = File(context.cacheDir, "osmdroid_v3").apply { mkdirs() }
+        val osmBase = File(context.cacheDir, "osmdroid_v4").apply { mkdirs() }
         val osmTiles = File(osmBase, "tiles").apply { mkdirs() }
         val osmPrefs = context.getSharedPreferences("osmdroid_prefs", android.content.Context.MODE_PRIVATE)
         Configuration.getInstance().apply {
             load(context, osmPrefs)
-            userAgentValue = context.packageName
+            userAgentValue = "Tai/1.0 (+https://github.com/DenzShinoy/moana-glass)"
             osmdroidBasePath = osmBase
             osmdroidTileCache = osmTiles
             tileFileSystemCacheMaxBytes = 40L * 1024L * 1024L
         }
 
         MapView(context).apply {
-            setTileSource(createEsriDarkBaseTileSource())
+            setTileSource(TileSourceFactory.MAPNIK)
+            overlayManager.tilesOverlay.setColorFilter(createLiquidGlassDarkMapFilter())
+            overlayManager.tilesOverlay.loadingBackgroundColor = AndroidColor.parseColor("#0A1220")
+            overlayManager.tilesOverlay.loadingLineColor = AndroidColor.parseColor("#162338")
+            setBackgroundColor(AndroidColor.parseColor("#0A1220"))
             setUseDataConnection(true)
             setMultiTouchControls(true)
             isTilesScaledToDpi = true
-            isHorizontalMapRepetitionEnabled = true
-            isVerticalMapRepetitionEnabled = false
-            setBackgroundColor(AndroidColor.parseColor("#181C22"))
-            overlayManager.tilesOverlay.loadingBackgroundColor = AndroidColor.parseColor("#181C22")
-            overlayManager.tilesOverlay.loadingLineColor = AndroidColor.parseColor("#242B35")
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            minZoomLevel = 5.0
-            maxZoomLevel = 15.0
-            controller.setZoom(9.0)
+            alpha = 0.88f // Lets live blurred wallpaper subtly breathe through
+            minZoomLevel = 5.2
+            maxZoomLevel = 16.5
+            controller.setZoom(9.2)
             val startPt = GeoPoint(initialSpot.lat, initialSpot.lon)
             controller.setCenter(startPt)
-
-            // Transparent dark-mode place/beach labels overlay
-            val refProvider = MapTileProviderBasic(context, createEsriDarkReferenceTileSource())
-            val refOverlay = TilesOverlay(refProvider, context).apply {
-                loadingBackgroundColor = AndroidColor.TRANSPARENT
-                loadingLineColor = AndroidColor.TRANSPARENT
-            }
-            overlays.add(refOverlay)
 
             val tapOverlay = MapEventsOverlay(object : MapEventsReceiver {
                 override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
@@ -214,32 +194,44 @@ fun MapPickerScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // 1. Full-Bleed Native Dark-Mode Interactive NZ Map (no graphicsLayer/alpha wrapper to avoid GPU corruption)
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { mapView },
-        )
-
-        // Subtle glass top/bottom vignette over map so floating Liquid Glass pills stay crisp
-        Box(
+        // 1. Liquid Glass Framed Interactive NZ Map (Tangaroa dark-ocean glass style)
+        LiquidGlassCard(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color(0x99050912),
-                        0.22f to Color.Transparent,
-                        0.72f to Color.Transparent,
-                        1.0f to Color(0xB8050912),
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            cornerRadius = 28.dp,
+            elevated = false,
+        ) {
+            AndroidView(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(28.dp)),
+                factory = { mapView },
+            )
+
+            // Subtle glass top/bottom vignette over map so floating pills stay crisp
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color(0x88060B14),
+                            0.22f to Color.Transparent,
+                            0.72f to Color.Transparent,
+                            1.0f to Color(0xAA060B14),
+                        )
                     )
-                )
-        )
+            )
+        }
 
         // 2. Top Floating Glass Search Pill & Quick-Pick NZ Spots
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = 22.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
