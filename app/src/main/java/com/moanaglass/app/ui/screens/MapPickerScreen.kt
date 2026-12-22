@@ -514,9 +514,21 @@ fun MapPickerScreen(
         }
     }
 
-    DisposableEffect(Unit) {
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, mapViewRef) {
+        val mv = mapViewRef
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> mv?.onResume()
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> mv?.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
-            mapViewRef?.onDetach()
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mv?.onPause()
+            mv?.onDetach()
         }
     }
 }

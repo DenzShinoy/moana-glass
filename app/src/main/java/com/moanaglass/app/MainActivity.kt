@@ -43,6 +43,8 @@ import com.moanaglass.app.ui.theme.GlassScrim
 import com.moanaglass.app.ui.theme.MoanaGlassTheme
 import kotlinx.coroutines.launch
 
+import java.util.function.Consumer
+
 private enum class AppScreen { MAP, FORECAST }
 
 class MainActivity : ComponentActivity() {
@@ -52,38 +54,84 @@ class MainActivity : ComponentActivity() {
         getSharedPreferences("moana_glass_prefs", Context.MODE_PRIVATE)
     }
 
+    private var blurSupportedState = mutableStateOf(false)
+    private var blurListener: Consumer<Boolean>? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val blurSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            windowManager.isCrossWindowBlurEnabled
-        val initialBlur = blurSupported && prefs.getBoolean("blur_enabled", true)
-        applyHardwareBlur(initialBlur)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    } else {
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    }
+            }
+        }
+
+        val initialSupported = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching { windowManager.isCrossWindowBlurEnabled }.getOrDefault(false)
+        } else {
+            false
+        }
+        blurSupportedState.value = initialSupported
+        applyHardwareBlur(initialSupported && prefs.getBoolean("blur_enabled", true))
+
+        // Listen for runtime blur changes (e.g. vivo Funtouch OS / OriginOS Battery Saver or Reduce Transparency)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val listener = Consumer<Boolean> { supported ->
+                runOnUiThread {
+                    blurSupportedState.value = supported
+                    applyHardwareBlur(supported && prefs.getBoolean("blur_enabled", true))
+                }
+            }
+            blurListener = listener
+            runCatching { windowManager.addCrossWindowBlurEnabledListener(listener) }
+        }
 
         setContent {
+            val blurSupported by blurSupportedState
             MoanaGlassTheme {
                 MoanaGlassApp(
                     prefs = prefs,
                     blurSupported = blurSupported,
-                    onBlurChange = { enabled -> applyHardwareBlur(enabled && blurSupported) },
+                    onBlurChange = { enabled -> applyHardwareBlur(enabled && blurSupportedState.value) },
                 )
             }
         }
     }
 
-    private fun applyHardwareBlur(enabled: Boolean) {
-        if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            window.setBackgroundBlurRadius(76)
-            window.attributes = window.attributes.apply {
-                blurBehindRadius = 64
+    override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            blurListener?.let { listener ->
+                runCatching { windowManager.removeCrossWindowBlurEnabledListener(listener) }
             }
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                window.setBackgroundBlurRadius(0)
+            blurListener = null
+        }
+        super.onDestroy()
+    }
+
+    private fun applyHardwareBlur(enabled: Boolean) {
+        runCatching {
+            if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                window.setBackgroundBlurRadius(76)
                 window.attributes = window.attributes.apply {
-                    blurBehindRadius = 0
+                    blurBehindRadius = 64
+                }
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    window.setBackgroundBlurRadius(0)
+                    window.attributes = window.attributes.apply {
+                        blurBehindRadius = 0
+                    }
                 }
             }
         }
@@ -228,6 +276,7 @@ private fun MoanaGlassApp(
                 spotType = spotType,
                 species = species,
                 blurEnabled = blurEnabled,
+                blurSupported = blurSupported,
                 niwaKey = niwaKey,
                 onSpotTypeChange = { st ->
                     spotType = st
