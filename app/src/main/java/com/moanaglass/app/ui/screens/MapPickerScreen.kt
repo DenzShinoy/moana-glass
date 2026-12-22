@@ -87,31 +87,44 @@ import org.osmdroid.views.overlay.Marker
 import java.io.File
 import java.util.Locale
 
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import androidx.compose.runtime.rememberUpdatedState
+import org.osmdroid.tileprovider.MapTileProviderBasic
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
+import org.osmdroid.util.MapTileIndex
+import org.osmdroid.views.overlay.TilesOverlay
 
-private fun createLiquidGlassDarkMapFilter(): ColorMatrixColorFilter {
-    // Invert luminance to dark AMOLED obsidian/navy while preserving crisp white labels & ocean contrast
-    val invert = ColorMatrix(
-        floatArrayOf(
-            -0.88f, 0f, 0f, 0f, 232f,
-            0f, -0.86f, 0f, 0f, 236f,
-            0f, 0f, -0.78f, 0f, 245f,
-            0f, 0f, 0f, 1f, 0f,
-        )
-    )
-    // Cool ocean tint + slight saturation dampening for a sleek Liquid Glass canvas
-    val coolTint = ColorMatrix(
-        floatArrayOf(
-            0.84f, 0f, 0f, 0f, 0f,
-            0f, 0.92f, 0f, 0f, 4f,
-            0f, 0f, 1.08f, 0f, 12f,
-            0f, 0f, 0f, 1f, 0f,
-        )
-    )
-    invert.postConcat(coolTint)
-    return ColorMatrixColorFilter(invert)
+private fun createEsriDarkBaseTileSource(): OnlineTileSourceBase = object : OnlineTileSourceBase(
+    "EsriDarkGrayBase",
+    2,
+    15,
+    256,
+    ".jpg",
+    arrayOf("https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/"),
+    "© Esri, HERE, Garmin, OpenStreetMap contributors"
+) {
+    override fun getTileURLString(pMapTileIndex: Long): String {
+        val z = MapTileIndex.getZoom(pMapTileIndex)
+        val y = MapTileIndex.getY(pMapTileIndex)
+        val x = MapTileIndex.getX(pMapTileIndex)
+        return "$baseUrl$z/$y/$x"
+    }
+}
+
+private fun createEsriDarkReferenceTileSource(): OnlineTileSourceBase = object : OnlineTileSourceBase(
+    "EsriDarkGrayRef",
+    2,
+    15,
+    256,
+    ".png",
+    arrayOf("https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/"),
+    "© Esri"
+) {
+    override fun getTileURLString(pMapTileIndex: Long): String {
+        val z = MapTileIndex.getZoom(pMapTileIndex)
+        val y = MapTileIndex.getY(pMapTileIndex)
+        val x = MapTileIndex.getX(pMapTileIndex)
+        return "$baseUrl$z/$y/$x"
+    }
 }
 
 @Composable
@@ -125,111 +138,108 @@ fun MapPickerScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
+    val latestSpotType by rememberUpdatedState(selectedSpotType)
 
     var pinnedSpot by remember { mutableStateOf(initialSpot) }
     var searchQuery by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf<List<FishingSpot>>(emptyList()) }
     var isSearching by remember { mutableStateOf(false) }
-    var mapViewRef by remember { mutableStateOf<MapView?>(null) }
 
     // Configure OSMDroid strictly inside app-private cacheDir (ZERO external storage!)
-    remember {
-        val osmBase = File(context.cacheDir, "osmdroid_v2").apply { mkdirs() }
+    val mapView = remember {
+        val osmBase = File(context.cacheDir, "osmdroid_v3").apply { mkdirs() }
         val osmTiles = File(osmBase, "tiles").apply { mkdirs() }
+        val osmPrefs = context.getSharedPreferences("osmdroid_prefs", android.content.Context.MODE_PRIVATE)
         Configuration.getInstance().apply {
-            userAgentValue = "Tai/1.0 (+https://github.com/DenzShinoy/moana-glass)"
+            load(context, osmPrefs)
+            userAgentValue = context.packageName
             osmdroidBasePath = osmBase
             osmdroidTileCache = osmTiles
             tileFileSystemCacheMaxBytes = 40L * 1024L * 1024L
+        }
+
+        MapView(context).apply {
+            setTileSource(createEsriDarkBaseTileSource())
+            setUseDataConnection(true)
+            setMultiTouchControls(true)
+            isTilesScaledToDpi = true
+            isHorizontalMapRepetitionEnabled = true
+            isVerticalMapRepetitionEnabled = false
+            setBackgroundColor(AndroidColor.parseColor("#181C22"))
+            overlayManager.tilesOverlay.loadingBackgroundColor = AndroidColor.parseColor("#181C22")
+            overlayManager.tilesOverlay.loadingLineColor = AndroidColor.parseColor("#242B35")
+            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+            minZoomLevel = 5.0
+            maxZoomLevel = 15.0
+            controller.setZoom(9.0)
+            val startPt = GeoPoint(initialSpot.lat, initialSpot.lon)
+            controller.setCenter(startPt)
+
+            // Transparent dark-mode place/beach labels overlay
+            val refProvider = MapTileProviderBasic(context, createEsriDarkReferenceTileSource())
+            val refOverlay = TilesOverlay(refProvider, context).apply {
+                loadingBackgroundColor = AndroidColor.TRANSPARENT
+                loadingLineColor = AndroidColor.TRANSPARENT
+            }
+            overlays.add(refOverlay)
+
+            val tapOverlay = MapEventsOverlay(object : MapEventsReceiver {
+                override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
+                    focusManager.clearFocus()
+                    searchResults = emptyList()
+                    val tapped = FishingSpot(
+                        name = "NZ Coast (${"%.2f".format(Locale.US, p.latitude)}, ${"%.2f".format(Locale.US, p.longitude)})",
+                        lat = p.latitude,
+                        lon = p.longitude,
+                        defaultSpotType = latestSpotType,
+                    )
+                    pinnedSpot = tapped
+                    updatePinMarker(this@apply, p, tapped.name)
+                    return true
+                }
+
+                override fun longPressHelper(p: GeoPoint): Boolean = false
+            })
+            overlays.add(tapOverlay)
+            updatePinMarker(this, startPt, initialSpot.name)
         }
     }
 
     fun movePinTo(spot: FishingSpot, zoom: Double? = null) {
         pinnedSpot = spot
-        mapViewRef?.let { mv ->
-            val pt = GeoPoint(spot.lat, spot.lon)
-            mv.controller.animateTo(pt)
-            if (zoom != null) mv.controller.setZoom(zoom)
-            updatePinMarker(mv, pt, spot.name)
-        }
+        val pt = GeoPoint(spot.lat, spot.lon)
+        mapView.controller.animateTo(pt)
+        if (zoom != null) mapView.controller.setZoom(zoom)
+        updatePinMarker(mapView, pt, spot.name)
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // 1. Liquid Glass Framed Interactive NZ Map
-        LiquidGlassCard(
+        // 1. Full-Bleed Native Dark-Mode Interactive NZ Map (no graphicsLayer/alpha wrapper to avoid GPU corruption)
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { mapView },
+        )
+
+        // Subtle glass top/bottom vignette over map so floating Liquid Glass pills stay crisp
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-                .statusBarsPadding()
-                .navigationBarsPadding(),
-            cornerRadius = 28.dp,
-            elevated = false,
-        ) {
-            AndroidView(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(28.dp)),
-                factory = { ctx ->
-                    MapView(ctx).apply {
-                        setTileSource(TileSourceFactory.MAPNIK)
-                        overlayManager.tilesOverlay.setColorFilter(createLiquidGlassDarkMapFilter())
-                        setMultiTouchControls(true)
-                        zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-                        alpha = 0.88f // Lets live blurred wallpaper subtly breathe through
-                        minZoomLevel = 5.2
-                        maxZoomLevel = 16.5
-                        controller.setZoom(9.2)
-                        val startPt = GeoPoint(initialSpot.lat, initialSpot.lon)
-                        controller.setCenter(startPt)
-
-                        val tapOverlay = MapEventsOverlay(object : MapEventsReceiver {
-                            override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
-                                focusManager.clearFocus()
-                                searchResults = emptyList()
-                                val tapped = FishingSpot(
-                                    name = "NZ Coast (${"%.2f".format(Locale.US, p.latitude)}, ${"%.2f".format(Locale.US, p.longitude)})",
-                                    lat = p.latitude,
-                                    lon = p.longitude,
-                                    defaultSpotType = selectedSpotType,
-                                )
-                                pinnedSpot = tapped
-                                updatePinMarker(this@apply, p, tapped.name)
-                                return true
-                            }
-
-                            override fun longPressHelper(p: GeoPoint): Boolean = false
-                        })
-                        overlays.add(tapOverlay)
-                        updatePinMarker(this, startPt, initialSpot.name)
-                        mapViewRef = this
-                    }
-                },
-                update = { mv ->
-                    mapViewRef = mv
-                }
-            )
-
-            // Subtle glass top/bottom vignette over map so floating pills stay crisp
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to Color(0x88060B14),
-                            0.22f to Color.Transparent,
-                            0.72f to Color.Transparent,
-                            1.0f to Color(0xAA060B14),
-                        )
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color(0x99050912),
+                        0.22f to Color.Transparent,
+                        0.72f to Color.Transparent,
+                        1.0f to Color(0xB8050912),
                     )
-            )
-        }
+                )
+        )
 
         // 2. Top Floating Glass Search Pill & Quick-Pick NZ Spots
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 22.dp, vertical = 20.dp),
+                .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
@@ -515,20 +525,20 @@ fun MapPickerScreen(
     }
 
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, mapViewRef) {
-        val mv = mapViewRef
+    DisposableEffect(lifecycleOwner, mapView) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
-                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> mv?.onResume()
-                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> mv?.onPause()
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> mapView.onPause()
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
+        mapView.onResume()
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            mv?.onPause()
-            mv?.onDetach()
+            mapView.onPause()
+            mapView.onDetach()
         }
     }
 }
