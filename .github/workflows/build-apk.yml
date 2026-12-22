@@ -1,4 +1,4 @@
-name: Build Tangaroa APK & Play Store AAB
+name: Build Tai APK & Play Store AAB
 
 on:
   push:
@@ -35,14 +35,14 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle testDebugUnitTest assembleDebug bundleRelease
 
-      - name: Upload Tangaroa Debug APK
+      - name: Upload Tai Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: Tangaroa-debug-apk
+          name: Tai-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload Tangaroa Play Store Release AAB
+      - name: Upload Tai Play Store Release AAB
         uses: actions/upload-artifact@v4
         with:
-          name: Tangaroa-release-aab
+          name: Tai-release-aab
           path: app/build/outputs/bundle/release/app-release.aab

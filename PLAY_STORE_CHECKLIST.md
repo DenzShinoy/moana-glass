@@ -1,4 +1,4 @@
-# Tangaroa — Google Play Store Debut Checklist (Free App)
+# Tai — Google Play Store Debut Checklist (Free App)
 
 ## 1. Generate Your Release Upload Keystore (Run Once on Your PC)
 Keep this `.jks` file and passwords backed up safely—Google Play requires the same upload key for all future updates.
@@ -31,7 +31,7 @@ In GitHub → **Settings → Secrets and variables → Actions**, add:
 - `KEY_ALIAS` (`tangaroa`)
 - `KEY_PASSWORD`
 
-Every push to `main` will then automatically publish a signed **`Tangaroa-release-aab`** artifact ready to upload to Play Console!
+Every push to `main` will then automatically publish a signed **`Tai-release-aab`** artifact ready to upload to Play Console!
 
 ---
 
@@ -44,11 +44,11 @@ Every push to `main` will then automatically publish a signed **`Tangaroa-releas
 ---
 
 ## 3. Copy-Paste Play Console Store Listing
-- **App Name:** `Tangaroa`
+- **App Name:** `Tai`
 - **Short Description (≤80 chars):**
   `Liquid Glass NZ saltwater fishing forecast — tides, swell, SST & bite windows.`
 - **Full Description:**
-  > Tangaroa is an ultra-minimal, ad-free saltwater fishing forecast app built specifically for Aotearoa New Zealand.
+  > Tai is an ultra-minimal, ad-free saltwater fishing forecast app built specifically for Aotearoa New Zealand.
   >
   > Tap any spot on the interactive NZ map to view a 14-day coastal fishing forecast powered by open marine science:
   > • Research-backed 7-factor catchability model (water temperature, wave power H²T, local-normalized tides, offshore/onshore wind, barometer trends, light levels, and Solunar/Maramataka).

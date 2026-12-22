@@ -1,4 +1,4 @@
-# Tangaroa — Liquid Glass NZ Saltwater Fishing Forecast
+# Tai — Liquid Glass NZ Saltwater Fishing Forecast
 
 An Apple **Liquid Glass** (iOS 26 / visionOS) inspired saltwater fishing forecast app engineered for high-refresh-rate **120Hz AMOLED Samsung Galaxy S24+ and Galaxy Z Flip 7** displays — powered by a 100% open-source, peer-reviewed New Zealand marine catchability algorithm.
 

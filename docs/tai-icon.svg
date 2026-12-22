@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#0D1B24" />
+  <g fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round">
+    <path d="M 218 126 Q 168 134 128 166" />
+    <path d="M 204 150 Q 152 166 118 206" />
+    <path d="M 190 176 Q 144 200 112 254" />
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round">
+    <path d="M 286 132 C 318 144, 344 178, 394 188" />
+    <path d="M 274 152 C 310 164, 342 200, 398 212" />
+    <path d="M 254 174 C 296 184, 338 222, 400 236" />
+  </g>
+  <path d="M 340 90 A 26 26 0 1 0 368 124 A 22.5 22.5 0 0 1 340 90 Z" fill="#FFFFFF" />
+  <path d="M 122 288 C 148 298, 172 302, 198 308 L 194 344 C 166 344, 140 326, 122 288 Z" fill="#0BB89A" />
+  <path d="M 390 288 C 364 298, 340 302, 314 308 L 318 344 C 346 344, 372 326, 390 288 Z" fill="#0BB89A" />
+  <path d="M 206 296 C 218 278, 240 264, 260 262 C 272 261, 278 268, 272 274 C 266 279, 258 276, 262 284 C 268 294, 290 294, 306 286 L 296 318 L 216 318 Z" fill="#0BB89A" />
+  <g>
+    <path d="M 298 212 C 278 202, 250 208, 236 224 L 228 218 C 228 232, 224 244, 224 256 C 224 268, 228 278, 232 284 L 226 298 C 236 294, 240 288, 244 282 C 248 286, 252 290, 256 294 L 246 278 C 242 262, 252 246, 268 238 L 266 250 L 276 238 C 288 234, 296 224, 298 212 Z" fill="#FFFFFF" />
+    <circle cx="286" cy="216" r="2.6" fill="#0D1B24" />
+    <path d="M 272 214 C 268 222, 270 230, 276 234" fill="none" stroke="#0D1B24" stroke-width="2.5" stroke-linecap="round" />
+  </g>
+  <path d="M 224 108 C 218 78, 240 62, 264 66 C 288 70, 294 98, 280 124 C 264 152, 232 184, 214 222 C 198 258, 208 296, 236 308 C 262 318, 294 304, 306 282 L 288 274 C 304 252, 314 224, 314 192 C 346 226, 358 276, 338 318 C 318 358, 256 368, 204 344 C 162 324, 152 272, 170 220 C 186 174, 224 140, 250 112 C 258 102, 256 88, 246 88 C 236 88, 232 98, 238 108 C 232 114, 226 114, 224 108 Z" fill="#FFFFFF" stroke="#0D1B24" stroke-width="10" stroke-linejoin="round" />
+  <path d="M 148 336 C 184 316, 224 324, 266 342 C 302 356, 334 356, 356 344 C 322 388, 208 394, 148 336 Z" fill="#0BB89A" stroke="#0D1B24" stroke-width="8" stroke-linejoin="round" />
+  <text x="256" y="454" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, Futura, 'Avenir Next', 'Helvetica Neue', Arial, sans-serif" font-size="56" font-weight="700" letter-spacing="16">TAI</text>
+</svg>
