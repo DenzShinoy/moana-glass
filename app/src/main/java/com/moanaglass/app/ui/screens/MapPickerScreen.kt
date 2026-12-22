@@ -87,25 +87,31 @@ import org.osmdroid.views.overlay.Marker
 import java.io.File
 import java.util.Locale
 
-private val CARTO_DARK_GLASS_TILES = object : XYTileSource(
-    "CartoDarkGlass",
-    4,
-    18,
-    256,
-    "@2x.png",
-    arrayOf(
-        "https://a.basemaps.cartocdn.com/dark_all/",
-        "https://b.basemaps.cartocdn.com/dark_all/",
-        "https://c.basemaps.cartocdn.com/dark_all/",
-    ),
-    "© OpenStreetMap · © CARTO"
-) {
-    override fun getTileURLString(pMapTileIndex: Long): String {
-        val z = org.osmdroid.util.MapTileIndex.getZoom(pMapTileIndex)
-        val x = org.osmdroid.util.MapTileIndex.getX(pMapTileIndex)
-        val y = org.osmdroid.util.MapTileIndex.getY(pMapTileIndex)
-        return "$baseUrl$z/$x/$y$mImageFilenameEnding"
-    }
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+
+private fun createLiquidGlassDarkMapFilter(): ColorMatrixColorFilter {
+    // Invert luminance to dark AMOLED obsidian/navy while preserving crisp white labels & ocean contrast
+    val invert = ColorMatrix(
+        floatArrayOf(
+            -0.88f, 0f, 0f, 0f, 232f,
+            0f, -0.86f, 0f, 0f, 236f,
+            0f, 0f, -0.78f, 0f, 245f,
+            0f, 0f, 0f, 1f, 0f,
+        )
+    )
+    // Cool ocean tint + slight saturation dampening for a sleek Liquid Glass canvas
+    val coolTint = ColorMatrix(
+        floatArrayOf(
+            0.84f, 0f, 0f, 0f, 0f,
+            0f, 0.92f, 0f, 0f, 4f,
+            0f, 0f, 1.08f, 0f, 12f,
+            0f, 0f, 0f, 1f, 0f,
+        )
+    )
+    invert.postConcat(coolTint)
+    return ColorMatrixColorFilter(invert)
 }
 
 @Composable
@@ -128,10 +134,10 @@ fun MapPickerScreen(
 
     // Configure OSMDroid strictly inside app-private cacheDir (ZERO external storage!)
     remember {
-        val osmBase = File(context.cacheDir, "osmdroid").apply { mkdirs() }
+        val osmBase = File(context.cacheDir, "osmdroid_v2").apply { mkdirs() }
         val osmTiles = File(osmBase, "tiles").apply { mkdirs() }
         Configuration.getInstance().apply {
-            userAgentValue = "Tangaroa/1.0"
+            userAgentValue = "Tangaroa/1.0 (+https://github.com/DenzShinoy/moana-glass)"
             osmdroidBasePath = osmBase
             osmdroidTileCache = osmTiles
             tileFileSystemCacheMaxBytes = 40L * 1024L * 1024L
@@ -165,10 +171,11 @@ fun MapPickerScreen(
                     .clip(RoundedCornerShape(28.dp)),
                 factory = { ctx ->
                     MapView(ctx).apply {
-                        setTileSource(CARTO_DARK_GLASS_TILES)
+                        setTileSource(TileSourceFactory.MAPNIK)
+                        overlayManager.tilesOverlay.setColorFilter(createLiquidGlassDarkMapFilter())
                         setMultiTouchControls(true)
                         setBuiltInZoomControls(false)
-                        alpha = 0.86f // Lets live blurred wallpaper subtly breathe through
+                        alpha = 0.88f // Lets live blurred wallpaper subtly breathe through
                         minZoomLevel = 5.2
                         maxZoomLevel = 16.5
                         controller.setZoom(9.2)
