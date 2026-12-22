@@ -1,5 +1,6 @@
 package com.moanaglass.app.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,10 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.moanaglass.app.R
 import com.moanaglass.app.engine.SpotType
 import com.moanaglass.app.engine.TargetSpecies
 import com.moanaglass.app.ui.theme.GlassCyan
@@ -84,7 +89,26 @@ fun SettingsBottomSheet(
                         .fillMaxWidth(0.14f)
                 )
 
-                Text("Conditions & Calibration", style = MaterialTheme.typography.headlineSmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LiquidGlassCard(
+                        modifier = Modifier.size(58.dp),
+                        cornerRadius = 18.dp,
+                        elevated = true,
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_tai_logo),
+                            contentDescription = "Tai Logo",
+                            modifier = Modifier
+                                .padding(5.dp)
+                                .align(Alignment.Center),
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text("Conditions & Calibration", style = MaterialTheme.typography.headlineSmall)
+                        Text("Tai · NZ Saltwater Forecast", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
 
                 // Target Species
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

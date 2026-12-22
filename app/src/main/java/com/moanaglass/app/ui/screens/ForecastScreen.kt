@@ -8,6 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,10 +51,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.moanaglass.app.R
 import com.moanaglass.app.engine.DayForecast
 import com.moanaglass.app.engine.ForecastReport
 import com.moanaglass.app.engine.HourForecast
@@ -156,16 +159,30 @@ fun ForecastScreen(
         when {
             isLoading && report == null -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    LiquidGlassCard(cornerRadius = 26.dp, elevated = true) {
+                    LiquidGlassCard(cornerRadius = 28.dp, elevated = true) {
                         Column(
-                            modifier = Modifier.padding(horizontal = 30.dp, vertical = 26.dp),
+                            modifier = Modifier.padding(horizontal = 34.dp, vertical = 28.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
+                            LiquidGlassCard(
+                                modifier = Modifier.size(92.dp),
+                                cornerRadius = 24.dp,
+                                elevated = true,
+                            ) {
+                                SpecularSheenSweep(triggerKey = "loading_tai_logo")
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_tai_logo),
+                                    contentDescription = "Tai Logo",
+                                    modifier = Modifier
+                                        .padding(7.dp)
+                                        .align(Alignment.Center),
+                                )
+                            }
                             CircularProgressIndicator(
                                 color = GlassCyan,
                                 strokeWidth = 2.2.dp,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(24.dp),
                             )
                             Text("Pulling marine & tide models…", style = MaterialTheme.typography.bodyMedium)
                         }
