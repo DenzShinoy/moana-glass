@@ -6,4 +6,5 @@ local.properties
 *.iml
 *.keystore
 *.jks
+keystore.properties
 .DS_Store

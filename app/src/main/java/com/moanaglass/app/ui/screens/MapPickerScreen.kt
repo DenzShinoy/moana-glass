@@ -33,7 +33,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Search
@@ -79,8 +79,8 @@ import com.moanaglass.app.ui.theme.GlassTextSecondary
 import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
@@ -174,7 +174,7 @@ fun MapPickerScreen(
                         setTileSource(TileSourceFactory.MAPNIK)
                         overlayManager.tilesOverlay.setColorFilter(createLiquidGlassDarkMapFilter())
                         setMultiTouchControls(true)
-                        setBuiltInZoomControls(false)
+                        zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
                         alpha = 0.88f // Lets live blurred wallpaper subtly breathe through
                         minZoomLevel = 5.2
                         maxZoomLevel = 16.5
@@ -475,7 +475,7 @@ fun MapPickerScreen(
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Icon(
-                                    imageVector = Icons.Rounded.ArrowForward,
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                     contentDescription = "Open Forecast",
                                     tint = GlassTextPrimary,
                                     modifier = Modifier.size(18.dp),

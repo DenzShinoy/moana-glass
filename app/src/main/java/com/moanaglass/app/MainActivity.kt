@@ -55,26 +55,28 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        applyHardwareBlur(prefs.getBoolean("blur_enabled", true))
+        val blurSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            windowManager.isCrossWindowBlurEnabled
+        val initialBlur = blurSupported && prefs.getBoolean("blur_enabled", true)
+        applyHardwareBlur(initialBlur)
 
         setContent {
             MoanaGlassTheme {
                 MoanaGlassApp(
                     prefs = prefs,
-                    onBlurChange = { enabled -> applyHardwareBlur(enabled) },
+                    blurSupported = blurSupported,
+                    onBlurChange = { enabled -> applyHardwareBlur(enabled && blurSupported) },
                 )
             }
         }
     }
 
     private fun applyHardwareBlur(enabled: Boolean) {
-        if (enabled) {
+        if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                window.setBackgroundBlurRadius(76)
-                window.attributes = window.attributes.apply {
-                    blurBehindRadius = 64
-                }
+            window.setBackgroundBlurRadius(76)
+            window.attributes = window.attributes.apply {
+                blurBehindRadius = 64
             }
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
@@ -91,6 +93,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun MoanaGlassApp(
     prefs: android.content.SharedPreferences,
+    blurSupported: Boolean,
     onBlurChange: (Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -149,11 +152,12 @@ private fun MoanaGlassApp(
         currentScreen = AppScreen.MAP
     }
 
-    // Whisper-light dark scrim over live phone wallpaper
+    // Whisper-light scrim with hardware blur, deeper obsidian glass scrim on non-blur / older devices
+    val scrimColor = if (blurSupported && blurEnabled) GlassScrim else androidx.compose.ui.graphics.Color(0xA6050912)
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(GlassScrim)
+            .background(scrimColor)
     ) {
         // Smooth fluid spring transition when diving from Map -> Specific Forecast (and back)
         AnimatedContent(

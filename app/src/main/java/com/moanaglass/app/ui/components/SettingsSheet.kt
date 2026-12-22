@@ -192,7 +192,7 @@ fun SettingsBottomSheet(
                 }
 
                 Text(
-                    "All data is stored strictly inside app-private storage. Uninstalling removes everything.",
+                    "Weather & Marine: Open-Meteo.com (CC BY 4.0) · Map: © OpenStreetMap contributors · Tides: Open-Meteo / optional NIWA.\nAll data is stored strictly inside app-private storage; uninstalling removes everything.",
                     style = MaterialTheme.typography.labelSmall,
                     color = GlassTextMuted,
                 )
